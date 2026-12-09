@@ -124,6 +124,18 @@ for rel, expected in source["files"].items():
     if helpers.sha256(ksu / rel) != expected:
         raise RuntimeError("固定 SukiSU 源码不符：" + rel)
 
+# The verified archive has no Git metadata. Use the source lock, not the
+# outer CI checkout, to identify this exact Nova build in the manager.
+revision, ref = source["commit"], source["ref"]
+if not re.fullmatch(r"[0-9a-f]{12,40}", revision) or not re.fullmatch(r"[A-Za-z0-9._/-]+", ref):
+    raise RuntimeError("Invalid locked Nova revision or ref")
+makefile = ksu / "kernel/Makefile"
+original = makefile.read_text()
+old_version = "KSU_VERSION_FULL := $(if $(call git_short_sha),v$(VERSION_TAG)-$(call git_short_sha)@$(call git_branch),v$(VERSION_TAG)-$(REPO_NAME)-unknown@unknown)"
+if original.splitlines().count(old_version) != 1:
+    raise RuntimeError("Unexpected Nova version rule; review source lock")
+makefile.write_text(original.replace(old_version, f"KSU_VERSION_FULL := v$(VERSION_TAG)-{revision}@{ref}"))
+
 # 本仓库新增、上游归档里不存在的文件（如 AVC 日志伪装）。
 for rel, item in lock["adaptation"].get("additions", {}).items():
     src = HERE / item["source"]
