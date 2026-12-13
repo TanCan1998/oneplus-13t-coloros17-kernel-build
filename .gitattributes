@@ -1,0 +1,9 @@
+* text=auto eol=lf
+
+*.py diff=python
+*.c diff=cpp
+*.h diff=cpp
+/patches/**/*.patch -text diff
+/__pycache__/** linguist-generated=true
+
+*.pyc binary
