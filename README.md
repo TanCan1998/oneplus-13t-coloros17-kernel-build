@@ -1,5 +1,8 @@
 # OnePlus 13T ColorOS 17（国行）内核云端构建（SukiSU Nova / 原生 SUSFS）
 
+[![Kernel build](https://github.com/TanCan1998/oneplus-13t-coloros17-kernel-build/actions/workflows/build-ksu-kernel.yml/badge.svg?branch=main)](https://github.com/TanCan1998/oneplus-13t-coloros17-kernel-build/actions/workflows/build-ksu-kernel.yml)
+[![SUSFS build](https://github.com/TanCan1998/oneplus-13t-coloros17-kernel-build/actions/workflows/build-susfs-kernel.yml/badge.svg?branch=main)](https://github.com/TanCan1998/oneplus-13t-coloros17-kernel-build/actions/workflows/build-susfs-kernel.yml)
+
 在免费 GitHub runner 上，用一加官方源码与官方构建入口编译 **一加 13T 国行 ColorOS 17**（PKX110 / sun / sm8750）内核：
 SukiSU 采用 **Nova `builtin-new`** 并编进内核，原生 **SUSFS v2.4.0** 一并编入，同时启用
 **KPM、版本信息自定义、AVC 日志伪装** 三项扩展。对应管理器包名为 `com.sukisu.nova`。
