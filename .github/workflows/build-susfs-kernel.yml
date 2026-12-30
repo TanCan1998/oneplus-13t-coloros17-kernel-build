@@ -97,6 +97,19 @@ jobs:
             echo "hook patch applied: $sub"
           done
 
+      - name: 把新 hook 的符号加入 KMI 白名单（防 trim_nonlisted_kmi 裁掉导出）
+        run: |
+          set -euo pipefail
+          for sub in common msm-kernel; do
+            f="$TREE_ROOT/kernel_platform/$sub/android/abi_gki_aarch64_oplus"
+            test -f "$f" || { echo "::error::缺少 $f"; exit 1; }
+            if ! grep -q '__tracepoint_android_vh_mm_get_zone_mark' "$f"; then
+              printf '  __traceiter_android_vh_mm_get_zone_mark\n  __tracepoint_android_vh_mm_get_zone_mark\n' >> "$f"
+              echo "已追加到 $f"
+            fi
+            tail -3 "$f"
+          done
+
       - name: common 与 sun_perf 双配置门禁
         run: |
           set -euo pipefail
