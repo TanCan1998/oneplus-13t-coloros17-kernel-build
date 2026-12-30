@@ -79,6 +79,24 @@ jobs:
           set -euo pipefail
           python3 ci-install-susfs.py 2>&1 | tee /mnt/work/susfs-install.log
 
+      - name: 应用 android_vh_mm_get_zone_mark hook 补丁
+        run: |
+          set -euo pipefail
+          P="$GITHUB_WORKSPACE/patches/vendorhook/mm_get_zone_mark.patch"
+          test -s "$P"
+          echo "patch sha256: $(sha256sum "$P" | cut -d' ' -f1)"
+          for sub in common msm-kernel; do
+            t="$TREE_ROOT/kernel_platform/$sub"
+            patch --batch --forward --fuzz=0 -p1 -d "$t" < "$P" > "/mnt/work/vendorhook-apply-$sub.log" 2>&1 || {
+              echo "::error::hook patch failed for $sub"; cat "/mnt/work/vendorhook-apply-$sub.log"; exit 1; }
+            if find "$t" -name '*.rej' | grep -q .; then
+              echo "::error::hook patch left .rej in $sub"; exit 1
+            fi
+            grep -q 'android_vh_mm_get_zone_mark' "$t/mm/vmscan.c"
+            grep -q '__tracepoint_android_vh_mm_get_zone_mark' "$t/drivers/android/vendor_hooks.c" || grep -q 'mm_get_zone_mark' "$t/drivers/android/vendor_hooks.c"
+            echo "hook patch applied: $sub"
+          done
+
       - name: common 与 sun_perf 双配置门禁
         run: |
           set -euo pipefail
@@ -117,6 +135,22 @@ jobs:
           set -euo pipefail
           python3 ci-verify-extensions.py 2>&1 | tee /mnt/work/extension-verification.log
 
+      - name: 核对新增 hook 的 tracepoint 导出与 CRC
+        if: ${{ inputs.skip_build == 'false' }}
+        run: |
+          set -euo pipefail
+          D="$TREE_ROOT/kernel_platform/out/msm-kernel-sun-perf/dist"
+          CRC=$(awk -F'\t' '$2=="__tracepoint_android_vh_mm_get_zone_mark"{print $1}' "$D/vmlinux.symvers" | head -1)
+          echo "新增 hook CRC: $CRC （厂商 oplus_bsp_zram_opt.ko 要求 0xb74f2db0）"
+          if [ -z "$CRC" ]; then
+            echo "::error::vmlinux.symvers 缺少 __tracepoint_android_vh_mm_get_zone_mark"
+            exit 1
+          fi
+          grep "android_vh_mm_get_zone_mark" "$D/System.map" || true
+          if [ "$CRC" != "0xb74f2db0" ]; then
+            echo "::warning::CRC 与厂商模块要求 0xb74f2db0 不一致，需进一步处理"
+          fi
+
       - name: 保留构建产物和完整失败证据
         if: always()
         uses: actions/upload-artifact@v7.0.2
@@ -138,6 +172,7 @@ jobs:
             /mnt/work/build.log
             /mnt/work/artifact-verification.log
             /mnt/work/susfs-install-report/
+            /mnt/work/vendorhook-apply-*.log
             /mnt/work/susfs-build-verification/
           if-no-files-found: warn
           retention-days: 14

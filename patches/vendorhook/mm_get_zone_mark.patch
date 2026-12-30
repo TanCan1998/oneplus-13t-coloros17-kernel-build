@@ -1,0 +1,34 @@
+--- a/include/trace/hooks/vmscan.h
++++ b/include/trace/hooks/vmscan.h
+@@ -139,6 +139,9 @@
+ DECLARE_HOOK(android_vh_should_split_folio_to_list,
+ 	TP_PROTO(struct folio *folio, bool *should_split_to_list),
+ 	TP_ARGS(folio, should_split_to_list));
++DECLARE_HOOK(android_vh_mm_get_zone_mark,
++	TP_PROTO(struct zone *zone, unsigned long *mark),
++	TP_ARGS(zone, mark));
+ DECLARE_HOOK(android_vh_mm_isolate_priv_lru,
+ 	TP_PROTO(unsigned long nr_to_scan, struct lruvec *lruvec, enum lru_list lru,
+ 		struct list_head *dst, int reclaim_idx, bool may_unmap,
+--- a/mm/vmscan.c
++++ b/mm/vmscan.c
+@@ -7550,6 +7550,9 @@
+ 			mark = wmark_pages(zone, WMARK_PROMO);
+ 		else
+ 			mark = high_wmark_pages(zone);
++
++		trace_android_vh_mm_get_zone_mark(zone, &mark);
++
+ 		if (zone_watermark_ok_safe(zone, order, mark, highest_zoneidx))
+ 			return true;
+ 	}
+--- a/drivers/android/vendor_hooks.c
++++ b/drivers/android/vendor_hooks.c
+@@ -705,6 +705,7 @@
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_mm_customize_lru_add_dst);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_mm_isolate_priv_lru);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_mm_customize_pgdat_balanced);
++EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_mm_get_zone_mark);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_mm_customize_file_is_tiny);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_nr_pcp_alloc);
+ EXPORT_TRACEPOINT_SYMBOL_GPL(android_vh_pcp_alloc_factor_adjust);
