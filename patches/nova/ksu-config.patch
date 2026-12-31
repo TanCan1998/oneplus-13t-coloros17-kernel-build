@@ -21,3 +21,20 @@ diff --git a/kernel/Kconfig b/kernel/Kconfig
  	help
  	  Patch and Enable SUSFS to kernel with KernelSU.
  	  When enabled, KSU uses SUSFS's inline hooks (patched into the kernel
+diff --git a/kernel/feature/selinux_hide.c b/kernel/feature/selinux_hide.c
+--- a/kernel/feature/selinux_hide.c
++++ b/kernel/feature/selinux_hide.c
+@@ -407,6 +407,13 @@
+ 	} else {
+ 		pr_warn("selinux_hide: fake status not ready, SUSFS status spoof disabled\n");
+ 	}
++	/*
++	 * SUSFS 只接管了 write_op[]（status/context/access），transaction_ops->write
++	 * 仍是原生实现。这里补装同一套 transaction 写钩子：把 /access 应答第 5 个
++	 * 字段 (avd.seqno) 统一改回 1（stock 单次加载值），否则 App 读到的是真实
++	 * latest_granting，与 fake /status 的 sequence=0/policyload=0 自相矛盾。
++	 */
++	ksu_init_hook_transaction_ops_write();
+ #else
+ 	ksu_init_hook_sel_handle_status_ops_open();
+ 	ksu_init_hook_transaction_ops_write();

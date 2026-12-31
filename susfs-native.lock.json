@@ -269,10 +269,11 @@
       "ksu": {
         "path": "patches/nova/ksu-config.patch",
         "files": [
-          "kernel/Kconfig"
+          "kernel/Kconfig",
+          "kernel/feature/selinux_hide.c"
         ],
-        "sha256": "ecf3bb0ff03d02921beeab177a6c027a0248dc502c63df520faf5020e5fe0031",
-        "note": "builtin-new 自带 AVC 伪装与版本伪装，只需把 KSU_SUSFS 与 KPM 默认值打开"
+        "sha256": "aed80ed5a6fb12f2b95aacecf1b5bf6047096d733ef146845972593dcaa14f8c",
+        "note": "builtin-new 自带 AVC 伪装与版本伪装：打开 KSU_SUSFS 与 KPM 默认值；SUSFS 分支补装 transaction 写钩子，把 /access 的 avd.seqno 归一到 1"
       },
       "defconfig": {
         "path": "patches/nova/defconfig-kpm.patch",

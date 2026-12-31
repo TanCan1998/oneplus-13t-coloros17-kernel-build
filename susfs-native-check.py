@@ -16,7 +16,6 @@ PRESERVE_KSU = [
     "kernel/feature/sucompat.c",
     "kernel/feature/mount_hide.c",
     "kernel/feature/kernel_umount.c",
-    "kernel/feature/selinux_hide.c",
     "kernel/feature/adb_root.c",
     "kernel/hook/setuid_hook.c",
     "kernel/hook/lsm_hooks_list.c",
@@ -96,6 +95,9 @@ def check(common, ksu, lock, common_key="common"):
     require(re.search(r"^config KSU_SUSFS$", kconfig, re.M) is not None, "SUSFS 配置项存在")
     require(re.search(r"^config KSU_SUSFS$\n(?:.*\n)*?\tdefault y", kconfig, re.M) is not None,
             "KSU_SUSFS 默认 y（本机型保留原生 SUSFS）")
+    hide_c = read(ksu, "kernel/feature/selinux_hide.c")
+    require(hide_c.count("ksu_init_hook_transaction_ops_write();") == 2,
+            "SUSFS 分支也安装 transaction 写钩子，/access 的 avd.seqno 归一到 1")
     compat = read(ksu, "kernel/kernel_compat.h")
     require("define KSU_CAN_USE_KPM" in compat, "6.6 内核满足 KPM 编译条件")
     require("do_kpm" in read(ksu, "kernel/extension/kpm/kpm.c"), "KPM 装载实现存在")

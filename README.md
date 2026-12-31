@@ -102,6 +102,14 @@ KPM 运行期要靠 CFI 保留的 `__arm64_sys_truncate` 找入口，CFI 被关�
 不能照搬 Ultra 的「负值即已处理」。`patches/nova/ksu-avc-kpm.patch` 改为仅在 `magic1 == 0xDEADBEEF`
 时接管，且只在返回非负值时短路，避免普通 `reboot()` 被拦成 `-EINVAL`。
 
+**SELinux `/access` seqno 归一（2026-12-31，待真机复测）**：`CONFIG_KSU_SUSFS` 构建里 SUSFS
+补丁接管了 `write_op[]`（`handle_sel_write_access` 等），而 Nova `selinux_hide.c` 只在 `#else`
+分支调用 `ksu_init_hook_transaction_ops_write()`，SUSFS 分支不装 → App 读 `/access` 拿到真实
+`latest_granting`（本机 ColorOS 17.0.2.300 实测 8），fake `/status` 却报 `sequence=0 / policyload=0`，
+两者自相矛盾（春秋 4.7.1 的「SELinux Policy … access seqno」即此项）。
+`patches/nova/ksu-config.patch` 在 SUSFS 分支补一次同名调用（与 `YUE-GIS/GKI_KernelSU_SUSFS#1`
+同款修法），把 `/access` 应答第 5 个字段改回 1；源码门禁改为断言该调用出现两次。
+
 ## 工作流
 
 | 工作流 | 用途 |
